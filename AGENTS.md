@@ -8,12 +8,12 @@ Follow the `zen-of-projects` Skill. There's no build here, so no Skills dependen
 
 ## MCP
 
-None.
+`javadocs` (`https://www.javadocs.dev/mcp`), for the fixtures' versions, configured in `.mcp.json` and `.kiro/settings/mcp.json` (enabled in `.claude/settings.json`). In Claude Code its tools are deferred: load them with ToolSearch.
 
 ## Build, test & dev
 
 - Full validation is CI (`.github/workflows/test.yml`): `shellcheck --severity=warning better-cache.sh`, and the action run against the sbt and Maven builds in `test/`, checking that their downloads came from the mirror. Locally, run `shellcheck` and the two test builds with a scratch `HOME`.
-- `test/sbt` and `test/maven` are fixtures. Keep their sbt, Scala, Maven, Maven wrapper, plugin and library versions at the latest stable releases, and `test/sbt/sbta` at the latest sbta release.
+- `test/sbt` and `test/maven` are fixtures. Keep their sbt, Scala, Maven, Maven wrapper, plugin and library versions at the latest stable releases, and `test/sbt/sbta` and `test/sbt/sbta.bat` at the latest sbta release. The factory sync only updates root launchers, so the routine updates these: the newest `vX.Y.Z` tag from `git ls-remote --tags https://github.com/jamesward/sbta`, then `curl -fsSL -o test/sbt/sbta https://github.com/jamesward/sbta/releases/download/<tag>/sbta` (and `sbta.bat`), keeping the executable bit.
 - The cache's behavior across runs (restore from a saved entry, save only on `main`) only shows in a second CI run on `main`: re-run the workflow and check that the restore step says `Cache restored from key: better-cache-v1-...`.
 
 ## Maintenance routine
