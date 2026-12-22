@@ -1,0 +1,72 @@
+name: better-cache-action
+description: >
+  Dependency cache for sbt and Maven builds that keeps what it has across dependency updates, saved only on the default
+  branch, with downloads from Google's Maven Central mirror first.
+author: James Ward
+branding:
+  icon: archive
+  color: green
+
+inputs:
+  build-tool:
+    description: "`auto` (the default: `sbt` for a build.sbt or project/build.properties, `maven` for a pom.xml), `sbt` or `maven`."
+    default: auto
+  working-directory:
+    description: The build's directory, relative to the workspace.
+    default: .
+  key:
+    description: >
+      Separates the caches of jobs that download different dependencies (for example a JVM job and a Scala Native job).
+      Jobs with the same key share one cache.
+    default: ${{ github.job }}
+  mirror:
+    description: >
+      Whether to download from Google's Maven Central mirror first, with Maven Central as the fallback. Set `false` for a
+      build that needs its own resolvers (sbt then ignores the build's resolvers).
+    default: 'true'
+  save:
+    description: >
+      Whether to save the cache at the end of the job. By default only on a push to the default branch: other branches
+      restore its cache but don't use up the repository's cache quota.
+    default: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+
+outputs:
+  cache-hit:
+    description: "`true` when the cache for exactly these build files was restored."
+    value: ${{ steps.save.outputs.cache-hit || steps.restore.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+  - id: config
+    shell: bash
+    env:
+      BUILD_TOOL: ${{ inputs.build-tool }}
+      KEY: ${{ inputs.key }}
+      WORKING_DIRECTORY: ${{ inputs.working-directory }}
+    run: bash "$GITHUB_ACTION_PATH/better-cache.sh" config
+
+  # Restores the newest cache whose key starts with restore-key, so a dependency update starts from the previous cache
+  # and downloads only what changed. The post step saves it under the new key, now holding both.
+  - id: save
+    if: inputs.save == 'true'
+    uses: actions/cache@v6
+    with:
+      path: ${{ steps.config.outputs.paths }}
+      key: ${{ steps.config.outputs.key }}
+      restore-keys: ${{ steps.config.outputs.restore-key }}
+
+  - id: restore
+    if: inputs.save != 'true'
+    uses: actions/cache/restore@v6
+    with:
+      path: ${{ steps.config.outputs.paths }}
+      key: ${{ steps.config.outputs.key }}
+      restore-keys: ${{ steps.config.outputs.restore-key }}
+
+  - if: inputs.mirror == 'true'
+    shell: bash
+    env:
+      BUILD_TOOL: ${{ steps.config.outputs.tool }}
+      WORKING_DIRECTORY: ${{ inputs.working-directory }}
+    run: bash "$GITHUB_ACTION_PATH/better-cache.sh" mirror
