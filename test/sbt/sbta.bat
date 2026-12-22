@@ -19,9 +19,8 @@ set _SBT_OPTS=
 set _JAVA_OPTS=
 
 set init_sbt_version=2.1.2
-rem sbta: this build's own sbta jar, relative to this script (written by `sbtaInstall`).
-rem Until it exists, this script is plain sbt and runs sbt's launcher.
-set sbta_local_jar=target\sbta-local\sbta.jar
+rem sbta: the launcher jar this script runs (instead of sbt-launch), from its GitHub release
+set sbta_version=0.0.12
 set sbt_default_mem=1024
 set default_sbt_opts=
 set default_java_opts=-Dfile.encoding=UTF-8
@@ -201,12 +200,16 @@ if defined _version_arg (
 
 rem sbta: --mcp runs in the JVM (like --server), never through sbtn
 if "%~0" == "--mcp" (
-  if not exist "!SBT_BIN_DIR!!sbta_local_jar!" (
-    >&2 echo sbta: !sbta_local_jar! isn't built yet: run sbta.bat sbtaInstall
-    goto error
-  )
   set sbt_args_client=0
   set "SBT_ARGS=!SBT_ARGS! --mcp"
+  goto args_loop
+)
+
+rem sbta: --update replaces this script and sbta (in this directory) in the JVM
+if "%~0" == "--update" (
+  set sbt_args_client=0
+  set "SBTA_SCRIPT_DIR=!SBT_BIN_DIR!"
+  set "SBT_ARGS=!SBT_ARGS! --update"
   goto args_loop
 )
 
@@ -744,6 +747,8 @@ rem :run reads SBT_ARGS via delayed expansion instead.
 call :run
 
 if ERRORLEVEL 1 goto error
+rem sbta: --update wrote the new sbta.bat next to this one; replace this script last
+if exist "!SBT_BIN_DIR!sbta.bat.new" move /Y "!SBT_BIN_DIR!sbta.bat.new" "!SBT_BIN_DIR!sbta.bat" >nul & goto end
 goto end
 
 :run
@@ -1178,17 +1183,16 @@ if !required_version! GEQ 17 (
 exit /B 1
 
 :sbta_jar
-rem sbta: this build's own jar, or (until it's built) sbt's launcher, downloaded
-if exist "!SBT_BIN_DIR!!sbta_local_jar!" (
-  set "sbt_jar=!SBT_BIN_DIR!!sbta_local_jar!"
-  set "sbt_main=com.jamesward.sbta.Main"
+rem sbta: next to this script's sbt home, or downloaded to the user's sbt boot cache
+set "sbt_main=com.jamesward.sbta.Main"
+if exist "!SBT_HOME!\bin\sbta.jar" (
+  set "sbt_jar=!SBT_HOME!\bin\sbta.jar"
   exit /B 0
 )
-set "sbt_main=xsbt.boot.Boot"
-set "sbt_jar=%UserProfile%\.cache\sbt\boot\sbt-launch\!init_sbt_version!\sbt-launch-!init_sbt_version!.jar"
-set "sbta_repo=https://repo1.maven.org/maven2"
-if defined SBT_LAUNCH_REPO set "sbta_repo=%SBT_LAUNCH_REPO%"
-set "sbta_url=!sbta_repo!/org/scala-sbt/sbt-launch/!init_sbt_version!/sbt-launch-!init_sbt_version!.jar"
+set "sbt_jar=%UserProfile%\.cache\sbt\boot\sbta\!sbta_version!\sbta-!sbta_version!.jar"
+set "sbta_repo=https://github.com/jamesward/sbta/releases/download"
+if defined SBTA_RELEASES_URL set "sbta_repo=%SBTA_RELEASES_URL%"
+set "sbta_url=!sbta_repo!/v!sbta_version!/sbta-!sbta_version!.jar"
 goto sbta_download
 
 :sbta_download
