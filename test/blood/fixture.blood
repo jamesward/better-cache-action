@@ -1,0 +1,6 @@
+namespace fixture
+
+/// The sum of 1 to n.
+pub fn fixture.triangle(n: u64) -> u64 {
+    n * (n + 1) / 2
+}

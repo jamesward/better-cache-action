@@ -63,3 +63,25 @@ jobs:
         mirror="$(grep -rl '>google-maven-central' ~/.m2/repository --include=_remote.repositories | wc -l)"
         echo "artifacts from the mirror: $mirror, from Maven Central: $central"
         grep -q '>google-maven-central' ~/.m2/repository/com/google/guava/guava/33.8.0-jre/_remote.repositories
+
+  blood:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v7
+    - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang lld
+    - uses: anomalyco/blood/.github/actions/setup-blood@v0.0.27
+      with:
+        working-directory: test/blood
+    - id: cache
+      uses: ./
+      with:
+        working-directory: test/blood
+    - name: The store is outside the checkout
+      run: |
+        echo "BLOOD_DB=$BLOOD_DB"
+        case "$BLOOD_DB" in "$GITHUB_WORKSPACE"*|"") echo "BLOOD_DB must be set, outside the checkout"; exit 1 ;; esac
+    - run: echo "cache-hit=${{ steps.cache.outputs.cache-hit }}"
+    # Restored from the default branch's cache with the fixture unchanged, this reports `cached=1`.
+    - working-directory: test/blood
+      run: blood test
