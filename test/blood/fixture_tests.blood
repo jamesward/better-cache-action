@@ -1,0 +1,6 @@
+namespace fixture
+
+test "triangle numbers" {
+    assert fixture.triangle(0) == 0
+    assert fixture.triangle(4) == 10
+}

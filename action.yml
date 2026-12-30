@@ -1,7 +1,7 @@
 name: better-cache-action
 description: >
   Dependency cache for sbt and Maven builds that keeps what it has across dependency updates, saved only on the default
-  branch, with downloads from Google's Maven Central mirror first.
+  branch, with downloads from Google's Maven Central mirror first. For Blood builds, the compiled code and test results.
 author: James Ward
 branding:
   icon: archive
@@ -9,7 +9,7 @@ branding:
 
 inputs:
   build-tool:
-    description: "`auto` (the default: `sbt` for a build.sbt or project/build.properties, `maven` for a pom.xml), `sbt` or `maven`."
+    description: "`auto` (the default: `sbt` for a build.sbt or project/build.properties, `maven` for a pom.xml, `blood` for a workspace.blood or package.blood), `sbt`, `maven` or `blood`."
     default: auto
   working-directory:
     description: The build's directory, relative to the workspace.
@@ -32,7 +32,7 @@ inputs:
 
 outputs:
   cache-hit:
-    description: "`true` when the cache for exactly these build files was restored."
+    description: "`true` when the cache for exactly these build files (for Blood, this commit) was restored."
     value: ${{ steps.save.outputs.cache-hit || steps.restore.outputs.cache-hit }}
 
 runs:
